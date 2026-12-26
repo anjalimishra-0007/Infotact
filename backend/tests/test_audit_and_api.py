@@ -1,0 +1,38 @@
+"""Integration tests for Mid-Review Physics Audit and FastAPI endpoints."""
+
+from fastapi.testclient import TestClient
+
+from backend.api.server import app
+from backend.pinn.trainer import train_turbine_pinn
+
+
+def test_pinn_training_passes_physics_audit():
+    result = train_turbine_pinn(epochs=160, n_interior=900, n_boundary=250, n_initial=200)
+    assert result.audit.passed
+    assert result.audit.relative_l2_error_pct < 8.0
+    assert result.loss_history[-1]["total"] < result.loss_history[0]["total"]
+
+
+def test_fastapi_endpoints_return_mesh_field_and_audit():
+    client = TestClient(app)
+
+    health_resp = client.get("/api/health")
+    assert health_resp.status_code == 200
+    assert health_resp.json()["status"] == "ok"
+
+    mesh_resp = client.get("/api/mesh")
+    assert mesh_resp.status_code == 200
+    mesh_data = mesh_resp.json()
+    assert mesh_data["vertexCount"] > 500
+    assert len(mesh_data["vertices"]) == mesh_data["vertexCount"] * 3
+
+    field_resp = client.get("/api/field?t=0.5")
+    assert field_resp.status_code == 200
+    field_data = field_resp.json()
+    assert len(field_data["temperatures"]) == mesh_data["vertexCount"]
+    assert field_data["minTemp"] >= 500.0
+    assert field_data["maxTemp"] <= 1500.0
+
+    audit_resp = client.get("/api/audit")
+    assert audit_resp.status_code == 200
+    assert audit_resp.json()["audit"]["passed"] is True
