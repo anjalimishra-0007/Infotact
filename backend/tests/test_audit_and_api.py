@@ -36,3 +36,9 @@ def test_fastapi_endpoints_return_mesh_field_and_audit():
     audit_resp = client.get("/api/audit")
     assert audit_resp.status_code == 200
     assert audit_resp.json()["audit"]["passed"] is True
+
+    inverse_resp = client.get("/api/inverse")
+    assert inverse_resp.status_code == 200
+    inv_data = inverse_resp.json()
+    assert inv_data["converged"] is True
+    assert inv_data["discovered_alpha"] > 0.0

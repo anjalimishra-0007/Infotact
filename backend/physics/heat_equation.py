@@ -76,7 +76,7 @@ def reference_temperature_torch(
 def compute_heat_pde_residual(
     temperature: torch.Tensor,
     coords: torch.Tensor,
-    alpha: float = ThermalConfig.alpha,
+    alpha: float | torch.Tensor = ThermalConfig.alpha,
 ) -> torch.Tensor:
     """Compute the 3D heat equation residual R = dT/dt - alpha * (d2T/dx2 + d2T/dy2 + d2T/dz2).
 

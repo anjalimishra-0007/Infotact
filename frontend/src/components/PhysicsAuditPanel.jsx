@@ -1,7 +1,15 @@
-export default function PhysicsAuditPanel({ auditData, fieldData, isLive }) {
+export default function PhysicsAuditPanel({
+  auditData,
+  fieldData,
+  inverseData,
+  isLive,
+  runningInverse,
+  onRunInverse,
+}) {
   const audit = auditData?.audit;
   const counts = auditData?.summary?.counts;
   const history = auditData?.lossHistory ?? [];
+  const alphaHistory = inverseData?.alpha_history ?? [];
 
   return (
     <>
@@ -31,6 +39,60 @@ export default function PhysicsAuditPanel({ auditData, fieldData, isLive }) {
             <div className="metric-value">{counts ? counts.sparse_sensors : 24}</div>
           </div>
         </div>
+      </div>
+
+      <div className="card">
+        <h2>Week 3 — Inverse Discovery (α)</h2>
+        {inverseData ? (
+          <>
+            <div className="metric-grid">
+              <div className="metric">
+                <div className="metric-label">Initial Guess α₀</div>
+                <div className="metric-value">{inverseData.initial_alpha.toFixed(4)}</div>
+              </div>
+              <div className="metric">
+                <div className="metric-label">Discovered α</div>
+                <div
+                  className="metric-value"
+                  style={{ color: inverseData.converged ? "#4ade80" : "#facc15" }}
+                >
+                  {inverseData.discovered_alpha.toFixed(4)}
+                </div>
+              </div>
+              <div className="metric">
+                <div className="metric-label">True α</div>
+                <div className="metric-value">{inverseData.true_alpha.toFixed(4)}</div>
+              </div>
+              <div className="metric">
+                <div className="metric-label">Discovery Error</div>
+                <div className="metric-value">{inverseData.relative_error_pct}%</div>
+              </div>
+            </div>
+            {alphaHistory.length > 1 && (
+              <div style={{ marginTop: 10 }}>
+                <AlphaMiniChart history={alphaHistory} trueAlpha={inverseData.true_alpha} />
+                <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 4 }}>
+                  Recovered from {inverseData.n_mock_sensors} noisy probes (±
+                  {inverseData.noise_std_kelvin} K)
+                </div>
+              </div>
+            )}
+            <div style={{ marginTop: 10 }}>
+              <button
+                className="primary-btn"
+                disabled={!isLive || runningInverse}
+                onClick={onRunInverse}
+              >
+                {runningInverse ? "Running Inverse PINN..." : "Re-run Inverse Discovery"}
+              </button>
+            </div>
+          </>
+        ) : (
+          <div style={{ fontSize: 12, color: "#94a3b8" }}>
+            Connect FastAPI backend to discover unknown thermal diffusivity α from mock
+            thermocouple time-series data.
+          </div>
+        )}
       </div>
 
       <div className="card">
@@ -99,6 +161,39 @@ function LossMiniChart({ history }) {
   return (
     <svg viewBox={`0 0 ${w} ${h}`} style={{ width: "100%", height: 72 }}>
       <polyline fill="none" stroke="#38bdf8" strokeWidth="2" points={pts} />
+    </svg>
+  );
+}
+
+function AlphaMiniChart({ history, trueAlpha }) {
+  const w = 300;
+  const h = 68;
+  const alphas = history.map((d) => d.alpha);
+  const minA = Math.min(...alphas, trueAlpha) * 0.9;
+  const maxA = Math.max(...alphas, trueAlpha) * 1.1;
+
+  const toY = (val) => h - ((val - minA) / Math.max(maxA - minA, 1e-6)) * (h - 10) - 5;
+  const pts = alphas
+    .map((a, idx) => {
+      const x = (idx / Math.max(alphas.length - 1, 1)) * w;
+      return `${x.toFixed(1)},${toY(a).toFixed(1)}`;
+    })
+    .join(" ");
+
+  const refY = toY(trueAlpha).toFixed(1);
+
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} style={{ width: "100%", height: 68 }}>
+      <line
+        x1="0"
+        y1={refY}
+        x2={w}
+        y2={refY}
+        stroke="#4ade80"
+        strokeDasharray="4 4"
+        strokeWidth="1.2"
+      />
+      <polyline fill="none" stroke="#facc15" strokeWidth="2" points={pts} />
     </svg>
   );
 }

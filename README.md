@@ -22,8 +22,12 @@ AeroTwin predicts 3D transient temperature fields $T(x, y, z, t)$ across a twist
 
 - **Mid-Review Readiness — Physics Audit & 3D Thermal Heatmap**
   - `backend/pinn/audit.py` & `backend/pinn/trainer.py`: Unseen-point PDE residual audit and convergence tracking.
-  - `backend/api/server.py`: FastAPI endpoints (`/api/health`, `/api/mesh`, `/api/field`, `/api/audit`, `/api/retrain`).
+  - `backend/api/server.py`: FastAPI endpoints (`/api/health`, `/api/mesh`, `/api/field`, `/api/audit`, `/api/retrain`, `/api/inverse`).
   - `frontend/src/components/TurbineCanvas.jsx`: Vertex-colored smooth thermal heatmap + collocation point cloud & sensor markers.
+
+- **Week 3 — Inverse Problem Solving & 10s Time-Series Playback**
+  - `backend/pinn/inverse.py`: `InverseTurbinePINN` recovering unknown material thermal diffusivity $\alpha$ from noisy spatio-temporal mock thermocouple readings.
+  - `frontend/src/App.jsx` & `frontend/src/components/PhysicsAuditPanel.jsx`: 0–10s Play/Pause/Speed time-series playback controls and live Inverse Discovery convergence panel.
 
 ---
 

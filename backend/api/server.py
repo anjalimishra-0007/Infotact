@@ -8,6 +8,7 @@ import numpy as np
 
 from backend.physics.blade_mesh import BladeMesh, generate_turbine_blade_mesh
 from backend.physics.heat_equation import ThermalConfig, reference_temperature_np
+from backend.pinn.inverse import InverseDiscoveryResult, run_inverse_discovery
 from backend.pinn.trainer import TrainingResult, predict_mesh_temperatures, train_turbine_pinn
 
 app = FastAPI(
@@ -33,6 +34,11 @@ def get_blade_mesh() -> BladeMesh:
 @lru_cache(maxsize=1)
 def get_training_result() -> TrainingResult:
     return train_turbine_pinn(epochs=220)
+
+
+@lru_cache(maxsize=1)
+def get_inverse_result() -> InverseDiscoveryResult:
+    return run_inverse_discovery(epochs=280)
 
 
 @app.get("/api/health")
@@ -100,3 +106,20 @@ def retrain(epochs: int = Query(default=220, ge=40, le=1000)) -> dict:
     get_training_result.cache_clear()
     result = train_turbine_pinn(epochs=epochs)
     return result.to_summary_dict()
+
+
+@app.get("/api/inverse")
+def get_inverse_discovery() -> dict:
+    """Return Week 3 Inverse Discovery result recovering thermal diffusivity from sensor data."""
+    return get_inverse_result().to_dict()
+
+
+@app.post("/api/inverse/run")
+def run_inverse_endpoint(
+    initial_alpha: float = Query(default=0.03, gt=0.001, le=0.5),
+    epochs: int = Query(default=280, ge=60, le=800),
+) -> dict:
+    """Re-run Week 3 Inverse Discovery from a custom initial diffusivity guess."""
+    get_inverse_result.cache_clear()
+    result = run_inverse_discovery(initial_alpha=initial_alpha, epochs=epochs)
+    return result.to_dict()

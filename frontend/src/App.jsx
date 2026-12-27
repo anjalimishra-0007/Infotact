@@ -4,30 +4,45 @@ import PhysicsAuditPanel from "./components/PhysicsAuditPanel";
 import TurbineCanvas from "./components/TurbineCanvas";
 import { evaluateFallbackField, generateFallbackMesh } from "./utils/fallbackField";
 
+const WINDOW_SECONDS = 10.0;
+
 export default function App() {
   const [meshData, setMeshData] = useState(null);
   const [fieldData, setFieldData] = useState(null);
   const [auditData, setAuditData] = useState(null);
+  const [inverseData, setInverseData] = useState(null);
   const [isLive, setIsLive] = useState(false);
+
+  // Normalized time t in [0, 1] maps linearly to a 10-second thermal propagation window
   const [timeValue, setTimeValue] = useState(0.5);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [playbackSpeed, setPlaybackSpeed] = useState(1.0);
+
   const [showWireframe, setShowWireframe] = useState(false);
   const [showCollocation, setShowCollocation] = useState(true);
   const [showSensors, setShowSensors] = useState(true);
   const [retraining, setRetraining] = useState(false);
+  const [runningInverse, setRunningInverse] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     async function loadInitial() {
       try {
-        const [meshRes, auditRes] = await Promise.all([
+        const [meshRes, auditRes, inverseRes] = await Promise.all([
           fetch("/api/mesh"),
           fetch("/api/audit"),
+          fetch("/api/inverse"),
         ]);
         if (!meshRes.ok || !auditRes.ok) throw new Error("Backend unavailable");
-        const [mesh, audit] = await Promise.all([meshRes.json(), auditRes.json()]);
+        const [mesh, audit, inverse] = await Promise.all([
+          meshRes.json(),
+          auditRes.json(),
+          inverseRes.ok ? inverseRes.json() : Promise.resolve(null),
+        ]);
         if (cancelled) return;
         setMeshData(mesh);
         setAuditData(audit);
+        setInverseData(inverse);
         setIsLive(true);
       } catch {
         if (cancelled) return;
@@ -42,6 +57,19 @@ export default function App() {
       cancelled = true;
     };
   }, []);
+
+  // 10-second time-series playback loop
+  useEffect(() => {
+    if (!isPlaying) return;
+    const stepMs = 80;
+    const timer = setInterval(() => {
+      setTimeValue((prev) => {
+        const next = prev + (stepMs / 1000 / WINDOW_SECONDS) * playbackSpeed;
+        return next > 1.0 ? 0.0 : next;
+      });
+    }, stepMs);
+    return () => clearInterval(timer);
+  }, [isPlaying, playbackSpeed]);
 
   useEffect(() => {
     if (!meshData) return;
@@ -82,6 +110,21 @@ export default function App() {
       setRetraining(false);
     }
   }
+
+  async function handleRunInverse() {
+    if (!isLive || runningInverse) return;
+    setRunningInverse(true);
+    try {
+      const res = await fetch("/api/inverse/run?initial_alpha=0.03&epochs=280", {
+        method: "POST",
+      });
+      if (res.ok) setInverseData(await res.json());
+    } finally {
+      setRunningInverse(false);
+    }
+  }
+
+  const seconds = (timeValue * WINDOW_SECONDS).toFixed(1);
 
   return (
     <div className="layout">
@@ -132,11 +175,13 @@ export default function App() {
 
       <aside className="sidebar">
         <div className="card">
-          <h2>Simulation Controls</h2>
+          <h2>Time-Series Playback (0–10s)</h2>
           <div className="slider-row">
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
-              <span>Normalized Time (t)</span>
-              <strong>{timeValue.toFixed(2)}</strong>
+              <span>Elapsed Simulation Time</span>
+              <strong>
+                {seconds}s / {WINDOW_SECONDS.toFixed(0)}s (t={timeValue.toFixed(2)})
+              </strong>
             </div>
             <input
               type="range"
@@ -144,9 +189,41 @@ export default function App() {
               max="1"
               step="0.02"
               value={timeValue}
-              onChange={(e) => setTimeValue(parseFloat(e.target.value))}
+              onChange={(e) => {
+                setIsPlaying(false);
+                setTimeValue(parseFloat(e.target.value));
+              }}
             />
           </div>
+
+          <div className="playback-row">
+            <button
+              className={`toggle-btn ${isPlaying ? "active" : ""}`}
+              onClick={() => setIsPlaying((p) => !p)}
+            >
+              {isPlaying ? "Pause" : "Play 10s"}
+            </button>
+            <button
+              className="toggle-btn"
+              onClick={() => {
+                setIsPlaying(false);
+                setTimeValue(0.0);
+              }}
+            >
+              Reset
+            </button>
+            <select
+              className="speed-select"
+              value={playbackSpeed}
+              onChange={(e) => setPlaybackSpeed(parseFloat(e.target.value))}
+              aria-label="Playback speed"
+            >
+              <option value={0.5}>0.5x</option>
+              <option value={1}>1x</option>
+              <option value={2}>2x</option>
+            </select>
+          </div>
+
           <div style={{ marginTop: 12 }}>
             <button
               className="primary-btn"
@@ -158,7 +235,14 @@ export default function App() {
           </div>
         </div>
 
-        <PhysicsAuditPanel auditData={auditData} fieldData={fieldData} isLive={isLive} />
+        <PhysicsAuditPanel
+          auditData={auditData}
+          fieldData={fieldData}
+          inverseData={inverseData}
+          isLive={isLive}
+          runningInverse={runningInverse}
+          onRunInverse={handleRunInverse}
+        />
       </aside>
     </div>
   );

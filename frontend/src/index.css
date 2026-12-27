@@ -222,6 +222,27 @@ body {
   cursor: not-allowed;
 }
 
+.playback-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.playback-row .toggle-btn {
+  flex: 1;
+  text-align: center;
+}
+
+.speed-select {
+  background: #0f172a;
+  color: var(--text);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
 @media (max-width: 900px) {
   .layout {
     grid-template-columns: 1fr;
