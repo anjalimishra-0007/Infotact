@@ -8,6 +8,7 @@ import numpy as np
 
 from backend.physics.blade_mesh import BladeMesh, generate_turbine_blade_mesh
 from backend.physics.heat_equation import ThermalConfig, reference_temperature_np
+from backend.pinn.accelerator import AccelerationReport, run_acceleration_benchmark
 from backend.pinn.inverse import InverseDiscoveryResult, run_inverse_discovery
 from backend.pinn.trainer import TrainingResult, predict_mesh_temperatures, train_turbine_pinn
 
@@ -39,6 +40,12 @@ def get_training_result() -> TrainingResult:
 @lru_cache(maxsize=1)
 def get_inverse_result() -> InverseDiscoveryResult:
     return run_inverse_discovery(epochs=280)
+
+
+@lru_cache(maxsize=1)
+def get_benchmark_result() -> AccelerationReport:
+    training = get_training_result()
+    return run_acceleration_benchmark(training.model, point_counts=(10_000, 100_000, 500_000, 1_000_000))
 
 
 @app.get("/api/health")
@@ -123,3 +130,9 @@ def run_inverse_endpoint(
     get_inverse_result.cache_clear()
     result = run_inverse_discovery(initial_alpha=initial_alpha, epochs=epochs)
     return result.to_dict()
+
+
+@app.get("/api/benchmark")
+def get_benchmark() -> dict:
+    """Return Week 4 hardware acceleration & PINN vs. 3D CFD inference benchmark report."""
+    return get_benchmark_result().to_dict()

@@ -29,6 +29,9 @@ AeroTwin predicts 3D transient temperature fields $T(x, y, z, t)$ across a twist
   - `backend/pinn/inverse.py`: `InverseTurbinePINN` recovering unknown material thermal diffusivity $\alpha$ from noisy spatio-temporal mock thermocouple readings.
   - `frontend/src/App.jsx` & `frontend/src/components/PhysicsAuditPanel.jsx`: 0–10s Play/Pause/Speed time-series playback controls and live Inverse Discovery convergence panel.
 
+- **Week 4 — Hardware Acceleration & CFD Benchmark Profiling**
+  - `backend/pinn/accelerator.py`: Device auto-selection (`CUDA` / Apple Silicon `MPS` / `CPU`), bounded-memory batched inference scaling up to `1,000,000` 3D collocation points, and `/api/benchmark` profiling PINN vs. explicit 3D finite-difference CFD.
+
 ---
 
 ## Quick Start

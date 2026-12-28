@@ -42,3 +42,9 @@ def test_fastapi_endpoints_return_mesh_field_and_audit():
     inv_data = inverse_resp.json()
     assert inv_data["converged"] is True
     assert inv_data["discovered_alpha"] > 0.0
+
+    bench_resp = client.get("/api/benchmark")
+    assert bench_resp.status_code == 200
+    bench_data = bench_resp.json()
+    assert len(bench_data["benchmarks"]) == 4
+    assert bench_data["benchmarks"][-1]["n_points"] == 1_000_000
