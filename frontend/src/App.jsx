@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import BenchmarkChartPanel from "./components/BenchmarkChartPanel";
 import ColorScaleLegend from "./components/ColorScaleLegend";
 import PhysicsAuditPanel from "./components/PhysicsAuditPanel";
 import TurbineCanvas from "./components/TurbineCanvas";
@@ -11,6 +12,7 @@ export default function App() {
   const [fieldData, setFieldData] = useState(null);
   const [auditData, setAuditData] = useState(null);
   const [inverseData, setInverseData] = useState(null);
+  const [benchmarkData, setBenchmarkData] = useState(null);
   const [isLive, setIsLive] = useState(false);
 
   // Normalized time t in [0, 1] maps linearly to a 10-second thermal propagation window
@@ -18,31 +20,38 @@ export default function App() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [playbackSpeed, setPlaybackSpeed] = useState(1.0);
 
+  const [activeTab, setActiveTab] = useState("simulation");
   const [showWireframe, setShowWireframe] = useState(false);
   const [showCollocation, setShowCollocation] = useState(true);
   const [showSensors, setShowSensors] = useState(true);
+  const [autoRotate, setAutoRotate] = useState(false);
+
   const [retraining, setRetraining] = useState(false);
   const [runningInverse, setRunningInverse] = useState(false);
+  const [runningBenchmark, setRunningBenchmark] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     async function loadInitial() {
       try {
-        const [meshRes, auditRes, inverseRes] = await Promise.all([
+        const [meshRes, auditRes, inverseRes, benchRes] = await Promise.all([
           fetch("/api/mesh"),
           fetch("/api/audit"),
           fetch("/api/inverse"),
+          fetch("/api/benchmark"),
         ]);
         if (!meshRes.ok || !auditRes.ok) throw new Error("Backend unavailable");
-        const [mesh, audit, inverse] = await Promise.all([
+        const [mesh, audit, inverse, bench] = await Promise.all([
           meshRes.json(),
           auditRes.json(),
           inverseRes.ok ? inverseRes.json() : Promise.resolve(null),
+          benchRes.ok ? benchRes.json() : Promise.resolve(null),
         ]);
         if (cancelled) return;
         setMeshData(mesh);
         setAuditData(audit);
         setInverseData(inverse);
+        setBenchmarkData(bench);
         setIsLive(true);
       } catch {
         if (cancelled) return;
@@ -124,6 +133,17 @@ export default function App() {
     }
   }
 
+  async function handleRunBenchmark() {
+    if (!isLive || runningBenchmark) return;
+    setRunningBenchmark(true);
+    try {
+      const res = await fetch("/api/benchmark/run", { method: "POST" });
+      if (res.ok) setBenchmarkData(await res.json());
+    } finally {
+      setRunningBenchmark(false);
+    }
+  }
+
   const seconds = (timeValue * WINDOW_SECONDS).toFixed(1);
 
   return (
@@ -160,6 +180,12 @@ export default function App() {
           >
             Thermocouple Sensors
           </button>
+          <button
+            className={`toggle-btn ${autoRotate ? "active" : ""}`}
+            onClick={() => setAutoRotate((v) => !v)}
+          >
+            Auto-Rotate
+          </button>
         </div>
 
         <TurbineCanvas
@@ -168,81 +194,108 @@ export default function App() {
           showWireframe={showWireframe}
           showCollocation={showCollocation}
           showSensors={showSensors}
+          autoRotate={autoRotate}
         />
 
         <ColorScaleLegend minTemp={fieldData?.minTemp} maxTemp={fieldData?.maxTemp} />
       </main>
 
       <aside className="sidebar">
-        <div className="card">
-          <h2>Time-Series Playback (0–10s)</h2>
-          <div className="slider-row">
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
-              <span>Elapsed Simulation Time</span>
-              <strong>
-                {seconds}s / {WINDOW_SECONDS.toFixed(0)}s (t={timeValue.toFixed(2)})
-              </strong>
-            </div>
-            <input
-              type="range"
-              min="0"
-              max="1"
-              step="0.02"
-              value={timeValue}
-              onChange={(e) => {
-                setIsPlaying(false);
-                setTimeValue(parseFloat(e.target.value));
-              }}
-            />
-          </div>
-
-          <div className="playback-row">
-            <button
-              className={`toggle-btn ${isPlaying ? "active" : ""}`}
-              onClick={() => setIsPlaying((p) => !p)}
-            >
-              {isPlaying ? "Pause" : "Play 10s"}
-            </button>
-            <button
-              className="toggle-btn"
-              onClick={() => {
-                setIsPlaying(false);
-                setTimeValue(0.0);
-              }}
-            >
-              Reset
-            </button>
-            <select
-              className="speed-select"
-              value={playbackSpeed}
-              onChange={(e) => setPlaybackSpeed(parseFloat(e.target.value))}
-              aria-label="Playback speed"
-            >
-              <option value={0.5}>0.5x</option>
-              <option value={1}>1x</option>
-              <option value={2}>2x</option>
-            </select>
-          </div>
-
-          <div style={{ marginTop: 12 }}>
-            <button
-              className="primary-btn"
-              disabled={!isLive || retraining}
-              onClick={handleRetrain}
-            >
-              {retraining ? "Retraining PINN..." : "Retrain PINN & Run Physics Audit"}
-            </button>
-          </div>
+        <div className="tab-bar">
+          <button
+            className={`tab-btn ${activeTab === "simulation" ? "active" : ""}`}
+            onClick={() => setActiveTab("simulation")}
+          >
+            Simulation & Audit
+          </button>
+          <button
+            className={`tab-btn ${activeTab === "benchmark" ? "active" : ""}`}
+            onClick={() => setActiveTab("benchmark")}
+          >
+            CFD Benchmarks
+          </button>
         </div>
 
-        <PhysicsAuditPanel
-          auditData={auditData}
-          fieldData={fieldData}
-          inverseData={inverseData}
-          isLive={isLive}
-          runningInverse={runningInverse}
-          onRunInverse={handleRunInverse}
-        />
+        {activeTab === "simulation" ? (
+          <>
+            <div className="card">
+              <h2>Time-Series Playback (0–10s)</h2>
+              <div className="slider-row">
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
+                  <span>Elapsed Simulation Time</span>
+                  <strong>
+                    {seconds}s / {WINDOW_SECONDS.toFixed(0)}s (t={timeValue.toFixed(2)})
+                  </strong>
+                </div>
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.02"
+                  value={timeValue}
+                  onChange={(e) => {
+                    setIsPlaying(false);
+                    setTimeValue(parseFloat(e.target.value));
+                  }}
+                />
+              </div>
+
+              <div className="playback-row">
+                <button
+                  className={`toggle-btn ${isPlaying ? "active" : ""}`}
+                  onClick={() => setIsPlaying((p) => !p)}
+                >
+                  {isPlaying ? "Pause" : "Play 10s"}
+                </button>
+                <button
+                  className="toggle-btn"
+                  onClick={() => {
+                    setIsPlaying(false);
+                    setTimeValue(0.0);
+                  }}
+                >
+                  Reset
+                </button>
+                <select
+                  className="speed-select"
+                  value={playbackSpeed}
+                  onChange={(e) => setPlaybackSpeed(parseFloat(e.target.value))}
+                  aria-label="Playback speed"
+                >
+                  <option value={0.5}>0.5x</option>
+                  <option value={1}>1x</option>
+                  <option value={2}>2x</option>
+                </select>
+              </div>
+
+              <div style={{ marginTop: 12 }}>
+                <button
+                  className="primary-btn"
+                  disabled={!isLive || retraining}
+                  onClick={handleRetrain}
+                >
+                  {retraining ? "Retraining PINN..." : "Retrain PINN & Run Physics Audit"}
+                </button>
+              </div>
+            </div>
+
+            <PhysicsAuditPanel
+              auditData={auditData}
+              fieldData={fieldData}
+              inverseData={inverseData}
+              isLive={isLive}
+              runningInverse={runningInverse}
+              onRunInverse={handleRunInverse}
+            />
+          </>
+        ) : (
+          <BenchmarkChartPanel
+            benchmarkData={benchmarkData}
+            isLive={isLive}
+            runningBenchmark={runningBenchmark}
+            onRunBenchmark={handleRunBenchmark}
+          />
+        )}
       </aside>
     </div>
   );

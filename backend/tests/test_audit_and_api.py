@@ -48,3 +48,7 @@ def test_fastapi_endpoints_return_mesh_field_and_audit():
     bench_data = bench_resp.json()
     assert len(bench_data["benchmarks"]) == 4
     assert bench_data["benchmarks"][-1]["n_points"] == 1_000_000
+
+    bench_run_resp = client.post("/api/benchmark/run")
+    assert bench_run_resp.status_code == 200
+    assert bench_run_resp.json()["accelerator_name"] in {"CPU", "MPS", "CUDA"}

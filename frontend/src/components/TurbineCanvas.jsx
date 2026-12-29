@@ -9,6 +9,7 @@ export default function TurbineCanvas({
   showWireframe,
   showCollocation,
   showSensors,
+  autoRotate,
 }) {
   const containerRef = useRef(null);
   const sceneRefs = useRef({});
@@ -179,9 +180,9 @@ export default function TurbineCanvas({
     colorAttr.needsUpdate = true;
   }, [fieldData]);
 
-  // Toggle helper layers
+  // Toggle helper layers & auto-rotation
   useEffect(() => {
-    const { group } = sceneRefs.current;
+    const { group, controls } = sceneRefs.current;
     if (!group) return;
     const wire = group.getObjectByName("wireMesh");
     const colloc = group.getObjectByName("collocCloud");
@@ -189,7 +190,11 @@ export default function TurbineCanvas({
     if (wire) wire.visible = showWireframe;
     if (colloc) colloc.visible = showCollocation;
     if (sensors) sensors.visible = showSensors;
-  }, [showWireframe, showCollocation, showSensors]);
+    if (controls) {
+      controls.autoRotate = Boolean(autoRotate);
+      controls.autoRotateSpeed = 1.4;
+    }
+  }, [showWireframe, showCollocation, showSensors, autoRotate]);
 
   return <div ref={containerRef} style={{ width: "100%", height: "100%" }} />;
 }

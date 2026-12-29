@@ -31,6 +31,7 @@ AeroTwin predicts 3D transient temperature fields $T(x, y, z, t)$ across a twist
 
 - **Week 4 — Hardware Acceleration & CFD Benchmark Profiling**
   - `backend/pinn/accelerator.py`: Device auto-selection (`CUDA` / Apple Silicon `MPS` / `CPU`), bounded-memory batched inference scaling up to `1,000,000` 3D collocation points, and `/api/benchmark` profiling PINN vs. explicit 3D finite-difference CFD.
+  - `frontend/src/components/BenchmarkChartPanel.jsx` & `frontend/src/App.jsx`: Analytic log-scale PINN vs. 3D CFD latency comparison chart, scaling speedup table, tabbed sidebar polish, and 3D Auto-Rotate control.
 
 ---
 
@@ -40,7 +41,7 @@ AeroTwin predicts 3D transient temperature fields $T(x, y, z, t)$ across a twist
 ```bash
 pip install -r requirements.txt
 pytest -v backend/tests
-uvicorn backend.api.server:app --reload --port 8000
+uvicorn backend.api.server:app --reload --port 8001
 ```
 
 ### 2. Frontend (React + Three.js)

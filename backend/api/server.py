@@ -136,3 +136,10 @@ def run_inverse_endpoint(
 def get_benchmark() -> dict:
     """Return Week 4 hardware acceleration & PINN vs. 3D CFD inference benchmark report."""
     return get_benchmark_result().to_dict()
+
+
+@app.post("/api/benchmark/run")
+def run_benchmark_endpoint() -> dict:
+    """Clear cached benchmark and run a fresh hardware acceleration & CFD comparison."""
+    get_benchmark_result.cache_clear()
+    return get_benchmark_result().to_dict()
