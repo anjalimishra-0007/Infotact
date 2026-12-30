@@ -29,9 +29,10 @@ AeroTwin predicts 3D transient temperature fields $T(x, y, z, t)$ across a twist
   - `backend/pinn/inverse.py`: `InverseTurbinePINN` recovering unknown material thermal diffusivity $\alpha$ from noisy spatio-temporal mock thermocouple readings.
   - `frontend/src/App.jsx` & `frontend/src/components/PhysicsAuditPanel.jsx`: 0–10s Play/Pause/Speed time-series playback controls and live Inverse Discovery convergence panel.
 
-- **Week 4 — Hardware Acceleration & CFD Benchmark Profiling**
+- **Week 4 — Hardware Acceleration, CFD Benchmarks & Thermo-Mechanical Stress**
   - `backend/pinn/accelerator.py`: Device auto-selection (`CUDA` / Apple Silicon `MPS` / `CPU`), bounded-memory batched inference scaling up to `1,000,000` 3D collocation points, and `/api/benchmark` profiling PINN vs. explicit 3D finite-difference CFD.
-  - `frontend/src/components/BenchmarkChartPanel.jsx` & `frontend/src/App.jsx`: Analytic log-scale PINN vs. 3D CFD latency comparison chart, scaling speedup table, tabbed sidebar polish, and 3D Auto-Rotate control.
+  - `backend/physics/thermal_stress.py`: Inconel 718 thermo-elastic stress estimator (MPa), autograd spatial gradient norm $\|\nabla T\|$, safety factor, and root-to-tip spanwise stress profile (`/api/thermal-stress`).
+  - `frontend/src/components/BenchmarkChartPanel.jsx` & `frontend/src/App.jsx`: Analytic log-scale PINN vs. 3D CFD latency comparison chart, scaling speedup table, thermo-mechanical stress card, tabbed sidebar polish, and 3D Auto-Rotate control.
 
 ---
 

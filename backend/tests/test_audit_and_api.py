@@ -52,3 +52,9 @@ def test_fastapi_endpoints_return_mesh_field_and_audit():
     bench_run_resp = client.post("/api/benchmark/run")
     assert bench_run_resp.status_code == 200
     assert bench_run_resp.json()["accelerator_name"] in {"CPU", "MPS", "CUDA"}
+
+    stress_resp = client.get("/api/thermal-stress?t=0.5")
+    assert stress_resp.status_code == 200
+    stress_data = stress_resp.json()
+    assert stress_data["peak_stress_mpa"] > 0.0
+    assert len(stress_data["spanwise_profile"]) == 8

@@ -2,6 +2,7 @@ export default function PhysicsAuditPanel({
   auditData,
   fieldData,
   inverseData,
+  stressData,
   isLive,
   runningInverse,
   onRunInverse,
@@ -10,6 +11,7 @@ export default function PhysicsAuditPanel({
   const counts = auditData?.summary?.counts;
   const history = auditData?.lossHistory ?? [];
   const alphaHistory = inverseData?.alpha_history ?? [];
+  const spanBands = stressData?.spanwise_profile ?? [];
 
   return (
     <>
@@ -40,6 +42,43 @@ export default function PhysicsAuditPanel({
           </div>
         </div>
       </div>
+
+      {stressData && (
+        <div className="card">
+          <h2>Thermo-Mechanical Stress ({stressData.material})</h2>
+          <div className="metric-grid">
+            <div className="metric">
+              <div className="metric-label">Peak Stress</div>
+              <div className="metric-value">{stressData.peak_stress_mpa} MPa</div>
+            </div>
+            <div className="metric">
+              <div className="metric-label">Safety Factor</div>
+              <div
+                className="metric-value"
+                style={{ color: stressData.safety_factor >= 1.5 ? "#4ade80" : "#facc15" }}
+              >
+                {stressData.safety_factor}x
+              </div>
+            </div>
+            <div className="metric">
+              <div className="metric-label">Peak |∇T|</div>
+              <div className="metric-value">{stressData.peak_gradient_k_per_unit} K/u</div>
+            </div>
+            <div className="metric">
+              <div className="metric-label">Mean Stress</div>
+              <div className="metric-value">{stressData.mean_stress_mpa} MPa</div>
+            </div>
+          </div>
+          {spanBands.length > 1 && (
+            <div style={{ marginTop: 10 }}>
+              <SpanwiseStressChart bands={spanBands} />
+              <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 4 }}>
+                Root (z=0) → Tip (z=1) mean thermal stress profile
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="card">
         <h2>Week 3 — Inverse Discovery (α)</h2>
@@ -194,6 +233,28 @@ function AlphaMiniChart({ history, trueAlpha }) {
         strokeWidth="1.2"
       />
       <polyline fill="none" stroke="#facc15" strokeWidth="2" points={pts} />
+    </svg>
+  );
+}
+
+function SpanwiseStressChart({ bands }) {
+  const w = 300;
+  const h = 64;
+  const stresses = bands.map((b) => b.mean_stress_mpa);
+  const minS = Math.min(...stresses) * 0.9;
+  const maxS = Math.max(...stresses, minS + 1);
+
+  const pts = stresses
+    .map((s, idx) => {
+      const x = (idx / Math.max(stresses.length - 1, 1)) * w;
+      const y = h - ((s - minS) / Math.max(maxS - minS, 1e-6)) * (h - 12) - 6;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} style={{ width: "100%", height: 64 }}>
+      <polyline fill="none" stroke="#fb7185" strokeWidth="2" points={pts} />
     </svg>
   );
 }

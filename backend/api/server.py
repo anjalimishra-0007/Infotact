@@ -8,6 +8,7 @@ import numpy as np
 
 from backend.physics.blade_mesh import BladeMesh, generate_turbine_blade_mesh
 from backend.physics.heat_equation import ThermalConfig, reference_temperature_np
+from backend.physics.thermal_stress import compute_thermal_stress_report
 from backend.pinn.accelerator import AccelerationReport, run_acceleration_benchmark
 from backend.pinn.inverse import InverseDiscoveryResult, run_inverse_discovery
 from backend.pinn.trainer import TrainingResult, predict_mesh_temperatures, train_turbine_pinn
@@ -143,3 +144,11 @@ def run_benchmark_endpoint() -> dict:
     """Clear cached benchmark and run a fresh hardware acceleration & CFD comparison."""
     get_benchmark_result.cache_clear()
     return get_benchmark_result().to_dict()
+
+
+@app.get("/api/thermal-stress")
+def get_thermal_stress(t: float = Query(default=0.5, ge=0.0, le=1.0)) -> dict:
+    """Compute Inconel 718 thermo-elastic stress, gradients, and spanwise profile at time t."""
+    mesh = get_blade_mesh()
+    training = get_training_result()
+    return compute_thermal_stress_report(training.model, mesh.vertices, time_value=t).to_dict()

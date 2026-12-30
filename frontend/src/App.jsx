@@ -13,6 +13,7 @@ export default function App() {
   const [auditData, setAuditData] = useState(null);
   const [inverseData, setInverseData] = useState(null);
   const [benchmarkData, setBenchmarkData] = useState(null);
+  const [stressData, setStressData] = useState(null);
   const [isLive, setIsLive] = useState(false);
 
   // Normalized time t in [0, 1] maps linearly to a 10-second thermal propagation window
@@ -90,10 +91,13 @@ export default function App() {
     let cancelled = false;
     async function loadField() {
       try {
-        const res = await fetch(`/api/field?t=${timeValue.toFixed(2)}`);
-        if (!res.ok) return;
-        const data = await res.json();
-        if (!cancelled) setFieldData(data);
+        const [fieldRes, stressRes] = await Promise.all([
+          fetch(`/api/field?t=${timeValue.toFixed(2)}`),
+          fetch(`/api/thermal-stress?t=${timeValue.toFixed(2)}`),
+        ]);
+        if (cancelled) return;
+        if (fieldRes.ok) setFieldData(await fieldRes.json());
+        if (stressRes.ok) setStressData(await stressRes.json());
       } catch {
         // Keep last rendered field if request is interrupted
       }
@@ -283,6 +287,7 @@ export default function App() {
               auditData={auditData}
               fieldData={fieldData}
               inverseData={inverseData}
+              stressData={stressData}
               isLive={isLive}
               runningInverse={runningInverse}
               onRunInverse={handleRunInverse}
