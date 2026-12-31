@@ -272,14 +272,30 @@ export default function App() {
                 </select>
               </div>
 
-              <div style={{ marginTop: 12 }}>
+              <div style={{ marginTop: 12, display: "flex", gap: 8 }}>
                 <button
                   className="primary-btn"
                   disabled={!isLive || retraining}
                   onClick={handleRetrain}
                 >
-                  {retraining ? "Retraining PINN..." : "Retrain PINN & Run Physics Audit"}
+                  {retraining ? "Retraining PINN..." : "Retrain PINN"}
                 </button>
+                <a
+                  className="toggle-btn"
+                  href={isLive ? `/api/export-csv?t=${timeValue.toFixed(2)}` : undefined}
+                  download={`aerotwin_field_t${timeValue.toFixed(2)}.csv`}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    textDecoration: "none",
+                    whiteSpace: "nowrap",
+                    opacity: isLive ? 1 : 0.5,
+                    pointerEvents: isLive ? "auto" : "none",
+                  }}
+                >
+                  Export CSV
+                </a>
               </div>
             </div>
 

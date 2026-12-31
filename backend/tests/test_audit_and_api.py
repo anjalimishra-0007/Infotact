@@ -58,3 +58,8 @@ def test_fastapi_endpoints_return_mesh_field_and_audit():
     stress_data = stress_resp.json()
     assert stress_data["peak_stress_mpa"] > 0.0
     assert len(stress_data["spanwise_profile"]) == 8
+
+    csv_resp = client.get("/api/export-csv?t=0.5")
+    assert csv_resp.status_code == 200
+    assert "text/csv" in csv_resp.headers["content-type"]
+    assert "vertex_id,x,y,z,time,temperature_k,thermal_stress_mpa" in csv_resp.text

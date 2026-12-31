@@ -9,6 +9,7 @@ venv/
 env/
 *.pt
 *.pth
+checkpoints/
 .pytest_cache/
 
 # Node / Frontend

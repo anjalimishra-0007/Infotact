@@ -4,12 +4,19 @@ from dataclasses import asdict
 from functools import lru_cache
 from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 import numpy as np
 
 from backend.physics.blade_mesh import BladeMesh, generate_turbine_blade_mesh
 from backend.physics.heat_equation import ThermalConfig, reference_temperature_np
 from backend.physics.thermal_stress import compute_thermal_stress_report
 from backend.pinn.accelerator import AccelerationReport, run_acceleration_benchmark
+from backend.pinn.checkpoint import (
+    DEFAULT_CHECKPOINT_PATH,
+    export_field_csv,
+    load_pinn_checkpoint,
+    save_pinn_checkpoint,
+)
 from backend.pinn.inverse import InverseDiscoveryResult, run_inverse_discovery
 from backend.pinn.trainer import TrainingResult, predict_mesh_temperatures, train_turbine_pinn
 
@@ -35,7 +42,12 @@ def get_blade_mesh() -> BladeMesh:
 
 @lru_cache(maxsize=1)
 def get_training_result() -> TrainingResult:
-    return train_turbine_pinn(epochs=220)
+    cached = load_pinn_checkpoint(DEFAULT_CHECKPOINT_PATH)
+    if cached is not None:
+        return cached
+    result = train_turbine_pinn(epochs=220)
+    save_pinn_checkpoint(result, DEFAULT_CHECKPOINT_PATH)
+    return result
 
 
 @lru_cache(maxsize=1)
@@ -110,9 +122,10 @@ def get_physics_audit() -> dict:
 
 @app.post("/api/retrain")
 def retrain(epochs: int = Query(default=220, ge=40, le=1000)) -> dict:
-    """Clear cached model and retrain PINN with the requested epoch budget."""
+    """Clear cached model, retrain PINN with the requested epoch budget, and persist checkpoint."""
     get_training_result.cache_clear()
     result = train_turbine_pinn(epochs=epochs)
+    save_pinn_checkpoint(result, DEFAULT_CHECKPOINT_PATH)
     return result.to_summary_dict()
 
 
@@ -152,3 +165,17 @@ def get_thermal_stress(t: float = Query(default=0.5, ge=0.0, le=1.0)) -> dict:
     mesh = get_blade_mesh()
     training = get_training_result()
     return compute_thermal_stress_report(training.model, mesh.vertices, time_value=t).to_dict()
+
+
+@app.get("/api/export-csv")
+def export_csv(t: float = Query(default=0.5, ge=0.0, le=1.0)) -> Response:
+    """Download blade mesh coordinates, predicted temperatures, and thermal stress as CSV."""
+    mesh = get_blade_mesh()
+    training = get_training_result()
+    csv_body = export_field_csv(training.model, mesh.vertices, time_value=t)
+    filename = f"aerotwin_field_t{t:.2f}.csv"
+    return Response(
+        content=csv_body,
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
