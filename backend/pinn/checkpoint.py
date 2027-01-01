@@ -9,7 +9,10 @@ import torch
 
 from backend.physics.collocation import generate_collocation_dataset
 from backend.physics.heat_equation import ThermalConfig
-from backend.physics.thermal_stress import SuperalloyProperties
+from backend.physics.thermal_stress import (
+    SuperalloyProperties,
+    compute_thermoelastic_stress_mpa,
+)
 from backend.pinn.audit import PhysicsAuditReport
 from backend.pinn.model import TurbinePINN
 from backend.pinn.trainer import TrainingResult, predict_mesh_temperatures
@@ -77,14 +80,7 @@ def export_field_csv(
 ) -> str:
     """Serialize predicted temperature (K) and thermal stress (MPa) across blade vertices to CSV."""
     temps = predict_mesh_temperatures(model, vertices, time_value=time_value)
-    e_mpa = props.youngs_modulus_gpa * 1000.0
-    thermo_coeff = (
-        props.constraint_factor
-        * e_mpa
-        * props.thermal_expansion_per_k
-        / (1.0 - props.poissons_ratio)
-    )
-    stress_mpa = thermo_coeff * np.abs(temps - props.reference_temp_k)
+    stress_mpa = compute_thermoelastic_stress_mpa(temps, props)
 
     buf = io.StringIO()
     writer = csv.writer(buf)

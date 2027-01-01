@@ -9,7 +9,10 @@ import numpy as np
 
 from backend.physics.blade_mesh import BladeMesh, generate_turbine_blade_mesh
 from backend.physics.heat_equation import ThermalConfig, reference_temperature_np
-from backend.physics.thermal_stress import compute_thermal_stress_report
+from backend.physics.thermal_stress import (
+    compute_thermal_stress_report,
+    compute_thermoelastic_stress_mpa,
+)
 from backend.pinn.accelerator import AccelerationReport, run_acceleration_benchmark
 from backend.pinn.checkpoint import (
     DEFAULT_CHECKPOINT_PATH,
@@ -88,7 +91,7 @@ def get_mesh() -> dict:
 
 @app.get("/api/field")
 def get_thermal_field(t: float = Query(default=0.5, ge=0.0, le=1.0)) -> dict:
-    """Evaluate trained PINN temperature predictions across all blade mesh vertices at time t."""
+    """Evaluate PINN temperature, thermo-elastic stress, and residual error at time t."""
     mesh = get_blade_mesh()
     training = get_training_result()
     temps = predict_mesh_temperatures(training.model, mesh.vertices, time_value=t)
@@ -97,14 +100,21 @@ def get_thermal_field(t: float = Query(default=0.5, ge=0.0, le=1.0)) -> dict:
     ref_temps = reference_temperature_np(
         mesh.vertices[:, 0], mesh.vertices[:, 1], mesh.vertices[:, 2], t_arr, ThermalConfig()
     )
-    surface_rmse = float(np.sqrt(np.mean((temps - ref_temps) ** 2)))
+    abs_errors = np.abs(temps - ref_temps)
+    stresses = compute_thermoelastic_stress_mpa(temps)
+    surface_rmse = float(np.sqrt(np.mean(abs_errors**2)))
 
     return {
         "time": t,
         "temperatures": temps.tolist(),
+        "stresses": stresses.tolist(),
+        "errors": abs_errors.tolist(),
         "minTemp": float(np.min(temps)),
         "maxTemp": float(np.max(temps)),
         "meanTemp": float(np.mean(temps)),
+        "minStress": float(np.min(stresses)),
+        "maxStress": float(np.max(stresses)),
+        "maxError": float(np.max(abs_errors)),
         "surfaceRmseKelvin": round(surface_rmse, 2),
     }
 

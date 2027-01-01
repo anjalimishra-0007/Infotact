@@ -22,6 +22,7 @@ export default function App() {
   const [playbackSpeed, setPlaybackSpeed] = useState(1.0);
 
   const [activeTab, setActiveTab] = useState("simulation");
+  const [colorMode, setColorMode] = useState("temperature");
   const [showWireframe, setShowWireframe] = useState(false);
   const [showCollocation, setShowCollocation] = useState(true);
   const [showSensors, setShowSensors] = useState(true);
@@ -190,18 +191,29 @@ export default function App() {
           >
             Auto-Rotate
           </button>
+          <select
+            className="speed-select"
+            value={colorMode}
+            onChange={(e) => setColorMode(e.target.value)}
+            aria-label="Surface field color mode"
+          >
+            <option value="temperature">Field: Temperature (K)</option>
+            <option value="stress">Field: Thermal Stress (MPa)</option>
+            <option value="error">Field: Error |ΔT| (K)</option>
+          </select>
         </div>
 
         <TurbineCanvas
           meshData={meshData}
           fieldData={fieldData}
+          colorMode={colorMode}
           showWireframe={showWireframe}
           showCollocation={showCollocation}
           showSensors={showSensors}
           autoRotate={autoRotate}
         />
 
-        <ColorScaleLegend minTemp={fieldData?.minTemp} maxTemp={fieldData?.maxTemp} />
+        <ColorScaleLegend fieldData={fieldData} colorMode={colorMode} />
       </main>
 
       <aside className="sidebar">

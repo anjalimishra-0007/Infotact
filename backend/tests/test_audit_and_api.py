@@ -30,8 +30,11 @@ def test_fastapi_endpoints_return_mesh_field_and_audit():
     assert field_resp.status_code == 200
     field_data = field_resp.json()
     assert len(field_data["temperatures"]) == mesh_data["vertexCount"]
+    assert len(field_data["stresses"]) == mesh_data["vertexCount"]
+    assert len(field_data["errors"]) == mesh_data["vertexCount"]
     assert field_data["minTemp"] >= 500.0
     assert field_data["maxTemp"] <= 1500.0
+    assert field_data["maxStress"] >= field_data["minStress"] >= 0.0
 
     audit_resp = client.get("/api/audit")
     assert audit_resp.status_code == 200

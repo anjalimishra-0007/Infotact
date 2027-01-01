@@ -6,6 +6,7 @@ import { temperatureToRgb } from "../utils/colormap";
 export default function TurbineCanvas({
   meshData,
   fieldData,
+  colorMode = "temperature",
   showWireframe,
   showCollocation,
   showSensors,
@@ -161,7 +162,7 @@ export default function TurbineCanvas({
     }
   }, [meshData]);
 
-  // Update vertex colors smoothly when temperature field changes
+  // Update vertex colors smoothly when temperature, stress, or error field changes
   useEffect(() => {
     const { group } = sceneRefs.current;
     if (!group || !fieldData?.temperatures) return;
@@ -169,16 +170,26 @@ export default function TurbineCanvas({
     if (!bladeMesh) return;
 
     const colorAttr = bladeMesh.geometry.getAttribute("color");
-    const temps = fieldData.temperatures;
-    const minT = fieldData.minTemp;
-    const maxT = fieldData.maxTemp;
+    let scalars = fieldData.temperatures;
+    let minVal = fieldData.minTemp;
+    let maxVal = fieldData.maxTemp;
 
-    for (let i = 0; i < temps.length && i < colorAttr.count; i++) {
-      const [r, g, b] = temperatureToRgb(temps[i], minT, maxT);
+    if (colorMode === "stress" && fieldData.stresses) {
+      scalars = fieldData.stresses;
+      minVal = fieldData.minStress ?? 0;
+      maxVal = fieldData.maxStress ?? 1;
+    } else if (colorMode === "error" && fieldData.errors) {
+      scalars = fieldData.errors;
+      minVal = 0;
+      maxVal = Math.max(fieldData.maxError ?? 1, 1e-3);
+    }
+
+    for (let i = 0; i < scalars.length && i < colorAttr.count; i++) {
+      const [r, g, b] = temperatureToRgb(scalars[i], minVal, maxVal);
       colorAttr.setXYZ(i, r, g, b);
     }
     colorAttr.needsUpdate = true;
-  }, [fieldData]);
+  }, [fieldData, colorMode]);
 
   // Toggle helper layers & auto-rotation
   useEffect(() => {

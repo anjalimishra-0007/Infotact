@@ -33,7 +33,7 @@ AeroTwin predicts 3D transient temperature fields $T(x, y, z, t)$ across a twist
   - `backend/pinn/accelerator.py`: Device auto-selection (`CUDA` / Apple Silicon `MPS` / `CPU`), bounded-memory batched inference scaling up to `1,000,000` 3D collocation points, and `/api/benchmark` profiling PINN vs. explicit 3D finite-difference CFD.
   - `backend/physics/thermal_stress.py`: Inconel 718 thermo-elastic stress estimator (MPa), autograd spatial gradient norm $\|\nabla T\|$, safety factor, and root-to-tip spanwise stress profile (`/api/thermal-stress`).
   - `backend/pinn/checkpoint.py`: PyTorch model checkpoint persistence (`checkpoints/aerotwin_pinn.pt`) for instant server warm-starts and full-mesh CSV field export (`/api/export-csv`).
-  - `frontend/src/components/BenchmarkChartPanel.jsx` & `frontend/src/App.jsx`: Analytic log-scale PINN vs. 3D CFD latency comparison chart, scaling speedup table, thermo-mechanical stress card, CSV export button, tabbed sidebar polish, and 3D Auto-Rotate control.
+  - `frontend/src/components/BenchmarkChartPanel.jsx` & `frontend/src/App.jsx`: Analytic log-scale PINN vs. 3D CFD latency comparison chart, scaling speedup table, thermo-mechanical stress card, multi-mode 3D heatmap (`Temperature` / `Thermal Stress` / `Error |ΔT|`), CSV export button, tabbed sidebar polish, and 3D Auto-Rotate control.
 
 ---
 

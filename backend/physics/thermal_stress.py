@@ -49,6 +49,21 @@ class ThermalStressReport:
         return asdict(self)
 
 
+def compute_thermoelastic_stress_mpa(
+    temps_np: np.ndarray,
+    props: SuperalloyProperties = SuperalloyProperties(),
+) -> np.ndarray:
+    """Compute linearized thermo-elastic stress (MPa) from vertex temperatures."""
+    e_mpa = props.youngs_modulus_gpa * 1000.0
+    thermo_coeff = (
+        props.constraint_factor
+        * e_mpa
+        * props.thermal_expansion_per_k
+        / (1.0 - props.poissons_ratio)
+    )
+    return thermo_coeff * np.abs(temps_np - props.reference_temp_k)
+
+
 def compute_thermal_stress_report(
     model: TurbinePINN,
     vertices: np.ndarray,
@@ -73,16 +88,7 @@ def compute_thermal_stress_report(
 
     spatial_grad_mag = torch.linalg.norm(grad[:, :3], dim=1).detach().cpu().numpy()
     temps_np = temps.detach().cpu().numpy().ravel()
-
-    # Linearized thermo-elastic stress: k * E * alpha * |T - T_ref| / (1 - nu)
-    e_mpa = props.youngs_modulus_gpa * 1000.0
-    thermo_coeff = (
-        props.constraint_factor
-        * e_mpa
-        * props.thermal_expansion_per_k
-        / (1.0 - props.poissons_ratio)
-    )
-    stress_mpa = thermo_coeff * np.abs(temps_np - props.reference_temp_k)
+    stress_mpa = compute_thermoelastic_stress_mpa(temps_np, props)
 
     peak_idx = int(np.argmax(stress_mpa))
     peak_stress = float(stress_mpa[peak_idx])
