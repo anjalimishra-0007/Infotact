@@ -21,6 +21,7 @@ from backend.pinn.checkpoint import (
     save_pinn_checkpoint,
 )
 from backend.pinn.inverse import InverseDiscoveryResult, run_inverse_discovery
+from backend.pinn.report import build_evaluation_payload
 from backend.pinn.trainer import TrainingResult, predict_mesh_temperatures, train_turbine_pinn
 
 app = FastAPI(
@@ -189,3 +190,24 @@ def export_csv(t: float = Query(default=0.5, ge=0.0, le=1.0)) -> Response:
         media_type="text/csv",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@app.get("/api/report", response_model=None)
+def get_evaluation_report(
+    download: bool = Query(default=False),
+) -> Response | dict:
+    """Return structured evaluation metrics or a downloadable Markdown report."""
+    mesh = get_blade_mesh()
+    training = get_training_result()
+    inverse = get_inverse_result()
+    benchmark = get_benchmark_result()
+    payload = build_evaluation_payload(training, mesh, inverse, benchmark)
+    if download:
+        return Response(
+            content=payload["markdown"],
+            media_type="text/markdown",
+            headers={
+                "Content-Disposition": 'attachment; filename="AeroTwin_Evaluation_Report.md"'
+            },
+        )
+    return payload

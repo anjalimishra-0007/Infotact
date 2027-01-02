@@ -73,9 +73,13 @@ def compute_thermal_stress_report(
 ) -> ThermalStressReport:
     """Compute thermo-elastic stress (MPa), spatial gradients ||grad T||, and spanwise profile."""
     model.eval()
+    model_device = next(model.parameters()).device
     t_col = np.full((len(vertices), 1), time_value, dtype=np.float32)
     coords = torch.tensor(
-        np.hstack([vertices, t_col]), dtype=torch.float32, requires_grad=True
+        np.hstack([vertices, t_col]),
+        dtype=torch.float32,
+        device=model_device,
+        requires_grad=True,
     )
 
     temps = model(coords)

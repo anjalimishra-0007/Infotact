@@ -99,8 +99,11 @@ def predict_mesh_temperatures(
 ) -> np.ndarray:
     """Evaluate trained PINN temperature T(x, y, z, t) across all mesh vertices."""
     model.eval()
+    model_device = next(model.parameters()).device
     t_col = np.full((len(vertices), 1), time_value, dtype=np.float32)
-    coords = torch.tensor(np.hstack([vertices, t_col]), dtype=torch.float32)
+    coords = torch.tensor(
+        np.hstack([vertices, t_col]), dtype=torch.float32, device=model_device
+    )
     with torch.no_grad():
         temps = model(coords).cpu().numpy().ravel()
     return temps.astype(np.float32)

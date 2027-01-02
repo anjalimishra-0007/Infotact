@@ -41,14 +41,30 @@ export default function BenchmarkChartPanel({
                 </div>
               </div>
             </div>
-            <div style={{ marginTop: 10 }}>
+            <div style={{ marginTop: 10, display: "flex", gap: 8 }}>
               <button
                 className="primary-btn"
                 disabled={!isLive || runningBenchmark}
                 onClick={onRunBenchmark}
               >
-                {runningBenchmark ? "Benchmarking 1M Points..." : "Re-run Live Benchmark"}
+                {runningBenchmark ? "Benchmarking 1M..." : "Re-run Benchmark"}
               </button>
+              <a
+                className="toggle-btn"
+                href={isLive ? "/api/report?download=true" : undefined}
+                download="AeroTwin_Evaluation_Report.md"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  textDecoration: "none",
+                  whiteSpace: "nowrap",
+                  opacity: isLive ? 1 : 0.5,
+                  pointerEvents: isLive ? "auto" : "none",
+                }}
+              >
+                Export Report
+              </a>
             </div>
           </>
         ) : (

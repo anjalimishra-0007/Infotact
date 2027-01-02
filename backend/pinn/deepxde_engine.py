@@ -6,7 +6,11 @@ os.environ.setdefault("DDE_BACKEND", "pytorch")
 
 import deepxde as dde
 import numpy as np
+import torch
 from backend.physics.heat_equation import ThermalConfig, reference_temperature_np
+
+# DeepXDE sets PyTorch's global default device to GPU/MPS on import; keep CPU default for callers
+torch.set_default_device("cpu")
 
 
 def build_deepxde_heat_model(

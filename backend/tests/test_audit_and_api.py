@@ -66,3 +66,11 @@ def test_fastapi_endpoints_return_mesh_field_and_audit():
     assert csv_resp.status_code == 200
     assert "text/csv" in csv_resp.headers["content-type"]
     assert "vertex_id,x,y,z,time,temperature_k,thermal_stress_mpa" in csv_resp.text
+
+    report_resp = client.get("/api/report")
+    assert report_resp.status_code == 200
+    assert len(report_resp.json()["temporal_slices"]) == 5
+
+    report_dl_resp = client.get("/api/report?download=true")
+    assert report_dl_resp.status_code == 200
+    assert "AeroTwin — Model Evaluation & Physics Audit Report" in report_dl_resp.text
